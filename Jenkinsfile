@@ -5,6 +5,7 @@ pipeline {
         APP_NAME = "laravel-sembako"
         DOCKER_IMAGE = "reihanananta/laravel-app"
         STAGING_URL = "http://localhost:8081"
+        HEALTH_ENDPOINT = "/health"
     }
 
     stages {
@@ -102,17 +103,32 @@ pipeline {
             }
         }
 
+        // ✅ STAGING SETUP BARU (INI YANG BIKIN 500 HILANG)
+        stage('Staging Setup (Migrate & Cache)') {
+            steps {
+                bat '''
+                echo Jalankan setup staging...
+
+                docker-compose exec -T -u root app php artisan config:clear
+                docker-compose exec -T -u root app php artisan cache:clear
+
+                docker-compose exec -T -u root app php artisan migrate --force
+                docker-compose exec -T -u root app php artisan db:seed --class=UserSeeder --force
+                '''
+            }
+        }
+
         stage('Health Check') {
             steps {
                 bat '''
                 echo Tunggu container siap...
                 ping 127.0.0.1 -n 11 >nul
 
-                echo Health check ke %STAGING_URL% ...
-                curl -f %STAGING_URL% || (
+                echo Health check ke %STAGING_URL%%HEALTH_ENDPOINT% ...
+                curl -f %STAGING_URL%%HEALTH_ENDPOINT% || (
                     echo Health check gagal, coba ulang 1x...
                     ping 127.0.0.1 -n 6 >nul
-                    curl -f %STAGING_URL% || exit /b 1
+                    curl -f %STAGING_URL%%HEALTH_ENDPOINT% || exit /b 1
                 )
                 '''
             }
