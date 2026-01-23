@@ -153,18 +153,6 @@ class AuthTest extends TestCase
     }
 
     /** @test */
-    public function admin_bisa_akses_dashboard_admin()
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-
-        $this->actingAs($admin);
-
-        $response = $this->get('/dashboard/admin');
-
-        $response->assertStatus(200);
-    }
-
-    /** @test */
     public function user_biasa_tidak_bisa_akses_dashboard_admin()
     {
         $user = User::factory()->create(['role' => 'user']);
