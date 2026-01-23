@@ -17,6 +17,17 @@ pipeline {
             }
         }
 
+        stage('Clean Workspace') {
+            steps {
+                bat '''
+                echo [INFO] Cleaning workspace...
+                del /F /Q .env 2>nul
+                del /F /Q .env.testing 2>nul
+                '''
+            }
+}
+
+
         stage('Prepare Environment') {
             steps {
                 withCredentials([
@@ -24,16 +35,27 @@ pipeline {
                     file(credentialsId: 'env-laravel-testing', variable: 'ENV_TEST')
                 ]) {
                     bat '''
-                    echo [INFO] Copy .env & .env.testing dari Jenkins Credentials...
-                    copy /Y %ENV_FILE% .env
-                    copy /Y %ENV_TEST% .env.testing
+                    echo [INFO] Prepare Environment...
 
-                    echo [INFO] Tampilkan DB_CONNECTION dari .env (debug)...
+                    if exist .env del /F /Q .env
+                    if exist .env.testing del /F /Q .env.testing
+
+                    echo [INFO] Copy .env dari Jenkins Credentials...
+                    copy /Y "%ENV_FILE%" ".env"
+
+                    echo [INFO] Copy .env.testing dari Jenkins Credentials...
+                    copy /Y "%ENV_TEST%" ".env.testing"
+
+                    echo [DEBUG] cek DB_CONNECTION .env
                     findstr /I "DB_CONNECTION" .env
+
+                    echo [DEBUG] cek DB_CONNECTION .env.testing
+                    findstr /I "DB_CONNECTION" .env.testing
                     '''
                 }
             }
         }
+
 
         // ============================
         // CI - BUILD + TEST
