@@ -11,7 +11,8 @@ WORKDIR /var/www
 COPY . .
 
 # Permission
-RUN chmod -R 775 storage bootstrap/cache
+RUN chown -R www-data:www-data /var/www \
+    && chmod -R 775 storage bootstrap/cache
 
 EXPOSE 9000
 CMD ["php-fpm"]

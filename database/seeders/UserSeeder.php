@@ -10,18 +10,22 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        User::create([
-            'name' => 'Admin Toko',
-            'email' => 'admin@toko.com',
-            'password' => Hash::make('password123'),
-            'role' => 'admin',  
-        ]);
+        User::updateOrCreate(
+            ['email' => 'admin@toko.com'],
+            [
+                'name' => 'Admin Toko',
+                'password' => Hash::make('password123'),
+                'role' => 'admin',
+            ]
+        );
 
-        User::create([
-            'name' => 'User Biasa',
-            'email' => 'user@toko.com',
-            'password' => Hash::make('password123'),
-            'role' => 'user',
-        ]);
+        User::updateOrCreate(
+            ['email' => 'user@toko.com'],
+            [
+                'name' => 'User Biasa',
+                'password' => Hash::make('password123'),
+                'role' => 'user',
+            ]
+        );
     }
 }

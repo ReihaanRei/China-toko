@@ -46,9 +46,8 @@ pipeline {
         stage('Run Migration & Seeder (Container)') {
             steps {
                 bat '''
-                docker-compose exec -T app php artisan key:generate
                 docker-compose exec -T app php artisan migrate --force
-                docker-compose exec -T app php artisan db:seed --force
+                docker-compose exec -T app php artisan db:seed --class=UserSeeder --force
                 '''
             }
         }
