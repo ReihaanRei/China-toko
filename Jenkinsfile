@@ -68,6 +68,19 @@ pipeline {
             }
         }
 
+        stage('Wait DB Ready (CI)') {
+            steps {
+                bat '''
+                echo [CI] Tunggu Postgres siap...
+
+                docker-compose -f docker-compose.ci.yml exec -T db sh -c "until pg_isready -U postgres -d dbkevin; do echo 'waiting for postgres...'; sleep 2; done"
+
+                echo [CI] Postgres sudah READY ✅
+                '''
+            }
+        }
+
+
         stage('Database Migration & Seeder (Testing)') {
             steps {
                 bat '''

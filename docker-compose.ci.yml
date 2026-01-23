@@ -6,7 +6,8 @@ services:
     image: reihanananta/laravel-app:ci
     working_dir: /var/www
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - laravel
     environment:
@@ -37,6 +38,11 @@ services:
       POSTGRES_PASSWORD: postgres
     networks:
       - laravel
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dbkevin"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 networks:
   laravel:
