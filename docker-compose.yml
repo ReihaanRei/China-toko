@@ -10,10 +10,12 @@ services:
       - db
     networks:
       - laravel
+    volumes:
+      -./.env:/var/www/.env
 
   webserver:
     image: nginx:alpine
-    container_name: laravel-nginx1
+    container_name: laravel-nginx2
     restart: unless-stopped
     ports:
       - "8081:80"
@@ -26,7 +28,7 @@ services:
 
   db:
     image: postgres:15
-    container_name: laravel-dbpostgres1
+    container_name: laravel-dbpostgres2
     restart: unless-stopped
     environment:
       POSTGRES_DB: dbkevin
