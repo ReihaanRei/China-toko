@@ -74,12 +74,13 @@ pipeline {
                 bat '''
                 echo [FIX] Buat folder storage/framework biar session tidak error...
 
-                docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs"
-                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache"
-                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache"
+                docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs || true"
+                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache || true"
+                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache || true"
                 '''
             }
         }
+
 
         stage('Install Dependencies (Composer inside container)') {
             steps {
@@ -162,12 +163,13 @@ pipeline {
                 bat '''
                 echo [FIX] Permission staging...
 
-                docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs"
-                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache"
-                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache"
+                docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs || true"
+                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache || true"
+                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache || true"
                 '''
             }
         }
+
 
         stage('Staging Setup (Migrate & Seed)') {
             steps {
