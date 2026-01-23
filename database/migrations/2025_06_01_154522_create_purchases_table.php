@@ -13,7 +13,7 @@ class CreatePurchasesTable extends Migration
             $table->string('nama');
             $table->text('alamat');
             $table->string('telepon');
-            $table->enum('pembayaran', ['cash', 'transfer']);
+            $table->string('pembayaran');
             $table->bigInteger('total'); // total harga pembelian dalam rupiah
             $table->timestamps();
         });

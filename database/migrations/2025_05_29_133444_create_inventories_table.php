@@ -14,10 +14,10 @@ return new class extends Migration
     Schema::create('inventories', function (Blueprint $table) {
         $table->id();
         $table->foreignId('product_id')->constrained()->onDelete('cascade');
-        $table->enum('tipe', ['masuk', 'keluar']);
+        $table->string('tipe');
         $table->integer('jumlah');
         $table->string('keterangan')->nullable();
-        $table->enum('tipe_p', ['cash', 'tf']);
+        $table->string('tipe_p');
         $table->timestamps();
     });
 }
