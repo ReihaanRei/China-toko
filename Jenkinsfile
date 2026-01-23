@@ -68,16 +68,6 @@ pipeline {
             }
         }
 
-        // ✅ FIX VITE MANIFEST
-        stage('Build Frontend (Vite)') {
-            steps {
-                bat '''
-                docker-compose exec -T -u root app npm install
-                docker-compose exec -T -u root app npm run build
-                '''
-            }
-        }
-
         stage('Build Docker Image') {
             steps {
                 bat '''
