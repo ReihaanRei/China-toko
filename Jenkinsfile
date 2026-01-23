@@ -25,8 +25,7 @@ pipeline {
                 del /F /Q .env.testing 2>nul
                 '''
             }
-}
-
+        }
 
         stage('Prepare Environment') {
             steps {
@@ -56,36 +55,15 @@ pipeline {
             }
         }
 
-
         // ============================
-        // CI - BUILD + TEST
+        // CI - BUILD + TEST (PAKAI docker-compose.ci.yml ✅)
         // ============================
         stage('Build & Run Containers (CI)') {
             steps {
                 bat '''
-                docker-compose down
-                docker-compose up -d --build
-                '''
-            }
-        }
-
-        stage('Fix Storage Folder & Permission (CI)') {
-            steps {
-                bat '''
-                echo [FIX] Buat folder storage/framework biar session tidak error...
-
-                docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs || true"
-                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache || true"
-                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache || true"
-                '''
-            }
-        }
-
-
-        stage('Install Dependencies (Composer inside container)') {
-            steps {
-                bat '''
-                docker-compose exec -T -u root app composer install --no-interaction --prefer-dist
+                echo [CI] Build & Run Containers...
+                docker-compose -f docker-compose.ci.yml down
+                docker-compose -f docker-compose.ci.yml up -d --build
                 '''
             }
         }
@@ -93,25 +71,27 @@ pipeline {
         stage('Database Migration & Seeder (Testing)') {
             steps {
                 bat '''
-                echo [TESTING] Clear config cache...
-
-                docker-compose exec -T -u root app rm -f bootstrap/cache/config.php
-                docker-compose exec -T -u root app php artisan config:clear
-
-                echo [TESTING] cache:clear optional (jika error jangan stop pipeline)...
-                docker-compose exec -T -u root app php artisan cache:clear || exit /b 0
-
-                echo [TESTING] migrate fresh + seed testing...
-                docker-compose exec -T -u root app php artisan migrate:fresh --env=testing --force
-                docker-compose exec -T -u root app php artisan db:seed --env=testing --class=UserSeeder --force
+                echo [CI] migrate fresh + seed testing...
+                docker-compose -f docker-compose.ci.yml exec -T app php artisan migrate:fresh --env=testing --force
+                docker-compose -f docker-compose.ci.yml exec -T app php artisan db:seed --env=testing --class=UserSeeder --force
                 '''
             }
         }
 
-        stage('Unit & Feature Testing (Container)') {
+        stage('Unit & Feature Testing (CI)') {
             steps {
                 bat '''
-                docker-compose exec -T -u root app php artisan test --env=testing
+                echo [CI] running tests...
+                docker-compose -f docker-compose.ci.yml exec -T app php artisan test --env=testing
+                '''
+            }
+        }
+
+        stage('Stop CI Containers') {
+            steps {
+                bat '''
+                echo [CI] Stop containers...
+                docker-compose -f docker-compose.ci.yml down
                 '''
             }
         }
@@ -122,6 +102,7 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 bat '''
+                echo [BUILD] Build docker image...
                 docker build -t %DOCKER_IMAGE%:latest .
                 docker tag %DOCKER_IMAGE%:latest %DOCKER_IMAGE%:%BUILD_NUMBER%
                 '''
@@ -136,7 +117,10 @@ pipeline {
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
                     bat '''
+                    echo [PUSH] Login DockerHub...
                     echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
+
+                    echo [PUSH] Push image...
                     docker push %DOCKER_IMAGE%:latest
                     docker push %DOCKER_IMAGE%:%BUILD_NUMBER%
                     '''
@@ -145,49 +129,27 @@ pipeline {
         }
 
         // ============================
-        // STAGING DEPLOY
+        // STAGING DEPLOY (PAKAI staging compose ✅)
         // ============================
         stage('Deploy Updated Image (Staging)') {
             steps {
                 bat '''
                 echo [STAGING] Deploy container pakai image terbaru...
-                docker-compose down
-                docker-compose pull
-                docker-compose up -d
+                docker-compose -f docker-compose.staging.yml down
+                docker-compose -f docker-compose.staging.yml pull
+                docker-compose -f docker-compose.staging.yml up -d
                 '''
             }
         }
-
-        stage('Fix Storage Permission (Staging)') {
-            steps {
-                bat '''
-                echo [FIX] Permission staging...
-
-                docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs || true"
-                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache || true"
-                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache || true"
-                '''
-            }
-        }
-
 
         stage('Staging Setup (Migrate & Seed)') {
             steps {
                 bat '''
-                echo [STAGING] Setup staging...
+                echo [STAGING] migrate + seed...
 
-                echo [STAGING] Hapus config cache lama biar tidak nyangkut mysql...
-                docker-compose exec -T -u root app rm -f bootstrap/cache/config.php
-
-                echo [STAGING] Pastikan Laravel baca .env staging...
-                docker-compose exec -T -u root app php artisan config:clear
-
-                echo [STAGING] cache:clear optional (kalau error jangan fail pipeline)...
-                docker-compose exec -T -u root app php artisan cache:clear || exit /b 0
-
-                echo [STAGING] MIGRATE + SEED...
-                docker-compose exec -T -u root app php artisan migrate --force
-                docker-compose exec -T -u root app php artisan db:seed --class=UserSeeder --force
+                docker-compose -f docker-compose.staging.yml exec -T app php artisan config:clear
+                docker-compose -f docker-compose.staging.yml exec -T app php artisan migrate --force
+                docker-compose -f docker-compose.staging.yml exec -T app php artisan db:seed --class=UserSeeder --force
                 '''
             }
         }
@@ -195,10 +157,10 @@ pipeline {
         stage('Health Check') {
             steps {
                 bat '''
-                echo Tunggu container siap...
+                echo [STAGING] Tunggu container siap...
                 ping 127.0.0.1 -n 6 >nul
 
-                echo Health check ke %STAGING_URL%%HEALTH_ENDPOINT% ...
+                echo [STAGING] Health check ke %STAGING_URL%%HEALTH_ENDPOINT% ...
                 curl -f %STAGING_URL%%HEALTH_ENDPOINT% || (
                     echo Health check gagal, coba ulang 1x...
                     ping 127.0.0.1 -n 6 >nul
@@ -219,7 +181,8 @@ pipeline {
     post {
         always {
             bat '''
-            docker-compose ps
+            echo [INFO] Docker status staging:
+            docker-compose -f docker-compose.staging.yml ps
             '''
         }
 
