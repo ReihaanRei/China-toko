@@ -18,9 +18,13 @@ pipeline {
 
         stage('Prepare Environment') {
             steps {
-                withCredentials([file(credentialsId: 'env-laravel', variable: 'ENV_FILE')]) {
+                withCredentials([
+                    file(credentialsId: 'env-laravel', variable: 'ENV_FILE'),
+                    file(credentialsId: 'env-laravel-testing', variable: 'ENV_TEST')
+                ]) {
                     bat '''
                     copy %ENV_FILE% .env
+                    copy %ENV_TEST% .env.testing
                     '''
                 }
             }
