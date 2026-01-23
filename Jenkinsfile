@@ -31,19 +31,31 @@ pipeline {
             }
         }
 
-        stage('Install Dependencies (Composer)') {
-            steps {
-                bat '''
-                composer install --no-interaction --prefer-dist
-                '''
-            }
-        }
-
         stage('Build & Run Containers (CI)') {
             steps {
                 bat '''
                 docker-compose down
                 docker-compose up -d --build
+                '''
+            }
+        }
+
+        stage('Fix Storage Folder & Permission (CI)') {
+            steps {
+                bat '''
+                echo [FIX] Buat folder storage/framework biar session tidak error...
+
+                docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs"
+                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache"
+                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache"
+                '''
+            }
+        }
+
+        stage('Install Dependencies (Composer inside container)') {
+            steps {
+                bat '''
+                docker-compose exec -T -u root app composer install --no-interaction --prefer-dist
                 '''
             }
         }
@@ -103,14 +115,14 @@ pipeline {
             }
         }
 
-        // ✅ FIX PERMISSION LOG + CACHE
         stage('Fix Storage Permission (Staging)') {
             steps {
                 bat '''
-                echo Fix permission storage...
+                echo [FIX] Permission staging...
 
-                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache"
-                docker-compose exec -T -u root app sh -c "chmod -R 775 /var/www/storage /var/www/bootstrap/cache"
+                docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs"
+                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache"
+                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache"
                 '''
             }
         }
@@ -118,7 +130,7 @@ pipeline {
         stage('Staging Setup (Migrate & Cache)') {
             steps {
                 bat '''
-                echo Jalankan setup staging...
+                echo Setup staging...
 
                 docker-compose exec -T -u root app php artisan config:clear
                 docker-compose exec -T -u root app php artisan cache:clear
@@ -146,9 +158,7 @@ pipeline {
         }
 
         stage('Approve Production') {
-            when {
-                branch 'main'
-            }
+            when { branch 'main' }
             steps {
                 input message: 'Deploy ke PRODUCTION?'
             }

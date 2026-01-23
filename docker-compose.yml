@@ -1,15 +1,16 @@
+version: '3.8'
+
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
     image: reihanananta/laravel-app:latest
+    container_name: laravel-app
     restart: always
     working_dir: /var/www
     volumes:
       - .:/var/www
-      - storage_data:/var/www/storage
-      - cache_data:/var/www/bootstrap/cache
     depends_on:
       - db
     networks:
@@ -17,6 +18,7 @@ services:
 
   webserver:
     image: nginx:alpine
+    container_name: laravel-nginx
     restart: unless-stopped
     ports:
       - "8081:80"
@@ -30,6 +32,7 @@ services:
 
   db:
     image: postgres:15
+    container_name: laravel-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: dbkevin
@@ -47,5 +50,3 @@ networks:
 
 volumes:
   pgdata:
-  storage_data:
-  cache_data:

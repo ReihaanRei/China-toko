@@ -83,7 +83,10 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::get('/health', fn() => response('OK', 200));
+Route::get('/health', function () {
+    return response()->json(['status' => 'ok'], 200);
+});
+
 
 
 require __DIR__.'/auth.php';
