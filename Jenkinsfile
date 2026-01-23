@@ -105,13 +105,13 @@ pipeline {
         stage('Health Check') {
             steps {
                 bat '''
-                echo "Tunggu container siap..."
-                timeout /t 10
+                echo Tunggu container siap...
+                ping 127.0.0.1 -n 11 >nul
 
-                echo "Health check ke %STAGING_URL% ..."
+                echo Health check ke %STAGING_URL% ...
                 curl -f %STAGING_URL% || (
-                    echo "Health check gagal, coba ulang 1x..."
-                    timeout /t 5
+                    echo Health check gagal, coba ulang 1x...
+                    ping 127.0.0.1 -n 6 >nul
                     curl -f %STAGING_URL% || exit /b 1
                 )
                 '''
