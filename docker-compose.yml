@@ -16,7 +16,7 @@ services:
 
   webserver:
     image: nginx:alpine
-    container_name: laravel-nginx2
+    container_name: laravel-nginx0
     restart: unless-stopped
     ports:
       - "8081:80"
@@ -29,7 +29,7 @@ services:
 
   db:
     image: postgres:15
-    container_name: laravel-dbpostgres2
+    container_name: laravel-dbpostgres0
     restart: unless-stopped
     environment:
       POSTGRES_DB: dbkevin
