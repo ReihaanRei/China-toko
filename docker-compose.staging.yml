@@ -16,6 +16,10 @@ services:
       - db
     networks:
       - laravel
+    volumes:
+      - ./:/var/www
+      - ./.env:/var/www/.env
+      - ./.env.testing:/var/www/.env.testing
 
   webserver:
     image: nginx:alpine
