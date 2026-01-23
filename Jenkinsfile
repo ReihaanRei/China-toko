@@ -31,7 +31,7 @@ pipeline {
             }
         }
 
-        stage('Install Dependencies') {
+        stage('Install Dependencies (Composer)') {
             steps {
                 bat '''
                 composer install --no-interaction --prefer-dist
@@ -64,6 +64,16 @@ pipeline {
             steps {
                 bat '''
                 docker-compose exec -T -u root app php artisan test --env=testing
+                '''
+            }
+        }
+
+        // ✅ FIX VITE MANIFEST
+        stage('Build Frontend (Vite)') {
+            steps {
+                bat '''
+                docker-compose exec -T -u root app npm install
+                docker-compose exec -T -u root app npm run build
                 '''
             }
         }
@@ -103,7 +113,18 @@ pipeline {
             }
         }
 
-        // ✅ STAGING SETUP BARU (INI YANG BIKIN 500 HILANG)
+        // ✅ FIX PERMISSION LOG + CACHE
+        stage('Fix Storage Permission (Staging)') {
+            steps {
+                bat '''
+                echo Fix permission storage...
+
+                docker-compose exec -T -u root app sh -c "chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache"
+                docker-compose exec -T -u root app sh -c "chmod -R 775 /var/www/storage /var/www/bootstrap/cache"
+                '''
+            }
+        }
+
         stage('Staging Setup (Migrate & Cache)') {
             steps {
                 bat '''
