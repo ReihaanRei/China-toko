@@ -24,13 +24,20 @@ pipeline {
                     file(credentialsId: 'env-laravel-testing', variable: 'ENV_TEST')
                 ]) {
                     bat '''
-                    copy %ENV_FILE% .env
-                    copy %ENV_TEST% .env.testing
+                    echo [INFO] Copy .env & .env.testing dari Jenkins Credentials...
+                    copy /Y %ENV_FILE% .env
+                    copy /Y %ENV_TEST% .env.testing
+
+                    echo [INFO] Tampilkan DB_CONNECTION dari .env (debug)...
+                    findstr /I "DB_CONNECTION" .env
                     '''
                 }
             }
         }
 
+        // ============================
+        // CI - BUILD + TEST
+        // ============================
         stage('Build & Run Containers (CI)') {
             steps {
                 bat '''
@@ -46,8 +53,8 @@ pipeline {
                 echo [FIX] Buat folder storage/framework biar session tidak error...
 
                 docker-compose exec -T -u root app sh -c "mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs"
-                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache"
                 docker-compose exec -T -u root app sh -c "chown -R www-data:www-data storage bootstrap/cache"
+                docker-compose exec -T -u root app sh -c "chmod -R 775 storage bootstrap/cache"
                 '''
             }
         }
@@ -63,9 +70,15 @@ pipeline {
         stage('Database Migration & Seeder (Testing)') {
             steps {
                 bat '''
-                docker-compose exec -T -u root app php artisan config:clear
-                docker-compose exec -T -u root app php artisan cache:clear
+                echo [TESTING] Clear config cache...
 
+                docker-compose exec -T -u root app rm -f bootstrap/cache/config.php
+                docker-compose exec -T -u root app php artisan config:clear
+
+                echo [TESTING] cache:clear optional (jika error jangan stop pipeline)...
+                docker-compose exec -T -u root app php artisan cache:clear || exit /b 0
+
+                echo [TESTING] migrate fresh + seed testing...
                 docker-compose exec -T -u root app php artisan migrate:fresh --env=testing --force
                 docker-compose exec -T -u root app php artisan db:seed --env=testing --class=UserSeeder --force
                 '''
@@ -80,6 +93,9 @@ pipeline {
             }
         }
 
+        // ============================
+        // BUILD IMAGE + PUSH
+        // ============================
         stage('Build Docker Image') {
             steps {
                 bat '''
@@ -105,9 +121,13 @@ pipeline {
             }
         }
 
+        // ============================
+        // STAGING DEPLOY
+        // ============================
         stage('Deploy Updated Image (Staging)') {
             steps {
                 bat '''
+                echo [STAGING] Deploy container pakai image terbaru...
                 docker-compose down
                 docker-compose pull
                 docker-compose up -d
@@ -127,14 +147,21 @@ pipeline {
             }
         }
 
-        stage('Staging Setup (Migrate & Cache)') {
+        stage('Staging Setup (Migrate & Seed)') {
             steps {
                 bat '''
-                echo Setup staging...
+                echo [STAGING] Setup staging...
 
+                echo [STAGING] Hapus config cache lama biar tidak nyangkut mysql...
+                docker-compose exec -T -u root app rm -f bootstrap/cache/config.php
+
+                echo [STAGING] Pastikan Laravel baca .env staging...
                 docker-compose exec -T -u root app php artisan config:clear
-                docker-compose exec -T -u root app php artisan cache:clear
 
+                echo [STAGING] cache:clear optional (kalau error jangan fail pipeline)...
+                docker-compose exec -T -u root app php artisan cache:clear || exit /b 0
+
+                echo [STAGING] MIGRATE + SEED...
                 docker-compose exec -T -u root app php artisan migrate --force
                 docker-compose exec -T -u root app php artisan db:seed --class=UserSeeder --force
                 '''
@@ -145,7 +172,7 @@ pipeline {
             steps {
                 bat '''
                 echo Tunggu container siap...
-                ping 127.0.0.1 -n 11 >nul
+                ping 127.0.0.1 -n 6 >nul
 
                 echo Health check ke %STAGING_URL%%HEALTH_ENDPOINT% ...
                 curl -f %STAGING_URL%%HEALTH_ENDPOINT% || (
