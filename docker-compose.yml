@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   app:
     build:
@@ -10,6 +8,8 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+      - storage_data:/var/www/storage
+      - cache_data:/var/www/bootstrap/cache
     depends_on:
       - db
     networks:
@@ -32,8 +32,6 @@ services:
     image: postgres:15
     restart: unless-stopped
     environment:
-      # MYSQL_DATABASE: dbkevin
-      # MYSQL_ROOT_PASSWORD: root
       POSTGRES_DB: dbkevin
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -49,3 +47,5 @@ networks:
 
 volumes:
   pgdata:
+  storage_data:
+  cache_data:
