@@ -47,15 +47,6 @@ pipeline {
             }
         }
 
-        stage('Fix Storage Permission') {
-            steps {
-                bat '''
-                docker-compose exec -T app chmod -R 775 storage bootstrap/cache
-                docker-compose exec -T app chown -R www-data:www-data storage bootstrap/cache
-                '''
-            }
-        }
-
         stage('Database Migration & Seeder (Testing)') {
             steps {
                 bat '''
