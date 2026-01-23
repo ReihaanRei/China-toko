@@ -4,7 +4,7 @@ pipeline {
     environment {
         APP_NAME = "laravel-sembako"
         DOCKER_IMAGE = "reihanananta/laravel-app"
-        STAGING_URL = "http://localhost:8000"
+        STAGING_URL = "http://localhost:8081"
     }
 
     stages {
@@ -38,7 +38,7 @@ pipeline {
             }
         }
 
-        stage('Build & Run Containers (Staging)') {
+        stage('Build & Run Containers (CI)') {
             steps {
                 bat '''
                 docker-compose down
@@ -47,11 +47,21 @@ pipeline {
             }
         }
 
-        stage('Run Migration & Seeder (Container)') {
+        stage('Fix Storage Permission') {
             steps {
                 bat '''
-                docker-compose exec -T app php artisan migrate --force
-                docker-compose exec -T app php artisan db:seed --class=UserSeeder --force
+                docker-compose exec -T app chmod -R 775 storage bootstrap/cache
+                docker-compose exec -T app chown -R www-data:www-data storage bootstrap/cache
+                '''
+            }
+        }
+
+        stage('Database Migration & Seeder (Testing)') {
+            steps {
+                bat '''
+                docker-compose exec -T app php artisan key:generate --env=testing
+                docker-compose exec -T app php artisan migrate:fresh --env=testing --force
+                docker-compose exec -T app php artisan db:seed --env=testing --class=UserSeeder --force
                 '''
             }
         }
@@ -59,17 +69,8 @@ pipeline {
         stage('Unit & Feature Testing (Container)') {
             steps {
                 bat '''
-                docker-compose exec -T app php artisan test --coverage-html coverage
+                docker-compose exec -T app php artisan test --env=testing
                 '''
-            }
-            post {
-                always {
-                    publishHTML(target: [
-                        reportDir: 'coverage',
-                        reportFiles: 'index.html',
-                        reportName: 'Laravel Test Coverage'
-                    ])
-                }
             }
         }
 
@@ -129,10 +130,10 @@ pipeline {
 
     post {
         success {
-            echo "✅ Pipeline SUCCESS - Aplikasi siap digunakan"
+            echo "✅ Pipeline SUCCESS - CI/CD berjalan dengan baik"
         }
         failure {
-            echo "❌ Pipeline FAILED - Cek log Jenkins"
+            echo "❌ Pipeline FAILED - Periksa log Jenkins"
         }
     }
 }
