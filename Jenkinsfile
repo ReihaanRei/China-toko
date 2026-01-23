@@ -50,9 +50,11 @@ pipeline {
         stage('Database Migration & Seeder (Testing)') {
             steps {
                 bat '''
-                docker-compose exec -T app php artisan key:generate --env=testing
-                docker-compose exec -T app php artisan migrate:fresh --env=testing --force
-                docker-compose exec -T app php artisan db:seed --env=testing --class=UserSeeder --force
+                docker-compose exec -T -u root app php artisan config:clear
+                docker-compose exec -T -u root app php artisan cache:clear
+
+                docker-compose exec -T -u root app php artisan migrate:fresh --env=testing --force
+                docker-compose exec -T -u root app php artisan db:seed --env=testing --class=UserSeeder --force
                 '''
             }
         }
@@ -60,7 +62,7 @@ pipeline {
         stage('Unit & Feature Testing (Container)') {
             steps {
                 bat '''
-                docker-compose exec -T app php artisan test --env=testing
+                docker-compose exec -T -u root app php artisan test --env=testing
                 '''
             }
         }
@@ -103,8 +105,15 @@ pipeline {
         stage('Health Check') {
             steps {
                 bat '''
+                echo "Tunggu container siap..."
                 timeout /t 10
-                curl -f %STAGING_URL% || exit /b 1
+
+                echo "Health check ke %STAGING_URL% ..."
+                curl -f %STAGING_URL% || (
+                    echo "Health check gagal, coba ulang 1x..."
+                    timeout /t 5
+                    curl -f %STAGING_URL% || exit /b 1
+                )
                 '''
             }
         }
@@ -120,9 +129,16 @@ pipeline {
     }
 
     post {
+        always {
+            bat '''
+            docker-compose ps
+            '''
+        }
+
         success {
             echo "✅ Pipeline SUCCESS - CI/CD berjalan dengan baik"
         }
+
         failure {
             echo "❌ Pipeline FAILED - Periksa log Jenkins"
         }
