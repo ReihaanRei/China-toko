@@ -12,15 +12,15 @@ pipeline {
         stage('Checkout Source') {
             steps {
                 git branch: 'main',
-                    url: 'https://github.com/ReihaanRei/China-toko'
+                    url: 'https://github.com/ReihaanRei/China-toko.git'
             }
         }
 
         stage('Prepare Environment') {
             steps {
                 withCredentials([file(credentialsId: 'env-laravel', variable: 'ENV_FILE')]) {
-                    sh '''
-                    cp $ENV_FILE .env
+                    bat '''
+                    copy %ENV_FILE% .env
                     '''
                 }
             }
@@ -28,7 +28,7 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                sh '''
+                bat '''
                 composer install --no-interaction --prefer-dist
                 '''
             }
@@ -36,7 +36,7 @@ pipeline {
 
         stage('Run Migration & Seeder') {
             steps {
-                sh '''
+                bat '''
                 php artisan key:generate
                 php artisan migrate --force
                 php artisan db:seed --force
@@ -46,7 +46,7 @@ pipeline {
 
         stage('Unit & Feature Testing') {
             steps {
-                sh '''
+                bat '''
                 php artisan test --coverage-html coverage
                 '''
             }
@@ -63,9 +63,9 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                sh '''
-                docker build -t $DOCKER_IMAGE:latest .
-                docker tag $DOCKER_IMAGE:latest $DOCKER_IMAGE:${BUILD_NUMBER}
+                bat '''
+                docker build -t %DOCKER_IMAGE%:latest .
+                docker tag %DOCKER_IMAGE%:latest %DOCKER_IMAGE%:%BUILD_NUMBER%
                 '''
             }
         }
@@ -77,10 +77,10 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
-                    sh '''
-                    echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
-                    docker push $DOCKER_IMAGE:latest
-                    docker push $DOCKER_IMAGE:${BUILD_NUMBER}
+                    bat '''
+                    echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
+                    docker push %DOCKER_IMAGE%:latest
+                    docker push %DOCKER_IMAGE%:%BUILD_NUMBER%
                     '''
                 }
             }
@@ -88,7 +88,7 @@ pipeline {
 
         stage('Deploy to Staging') {
             steps {
-                sh '''
+                bat '''
                 docker-compose down
                 docker-compose pull
                 docker-compose up -d
@@ -98,9 +98,9 @@ pipeline {
 
         stage('Health Check') {
             steps {
-                sh '''
-                sleep 10
-                curl -f $STAGING_URL || exit 1
+                bat '''
+                timeout /t 10
+                curl -f %STAGING_URL% || exit /b 1
                 '''
             }
         }
@@ -113,7 +113,6 @@ pipeline {
                 input message: 'Deploy ke PRODUCTION?'
             }
         }
-
     }
 
     post {
