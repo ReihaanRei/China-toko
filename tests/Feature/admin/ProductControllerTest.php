@@ -214,7 +214,7 @@ class ProductControllerTest extends TestCase
             'kategori' => 'snack',
             'harga' => 10000,
             'stok' => 5,
-            'gambar' => UploadedFile::fake()->image('foto.jpg'),
+            'gambar' => UploadedFile::fake()->create('foto.jpg', 1024, 'image/jpeg'),
         ];
 
         $response = $this->post('/dashboard/admin/produk', $data);
@@ -257,7 +257,7 @@ class ProductControllerTest extends TestCase
             'kategori' => 'snack',
             'harga' => 10000,
             'stok' => 5,
-            'gambar' => UploadedFile::fake()->image('big.jpg')->size(3000),
+            'gambar' => UploadedFile::fake()->create('foto.jpg', 3000, 'image/jpeg'),
         ]);
 
         $response->assertSessionHasErrors(['gambar']);
