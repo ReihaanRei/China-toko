@@ -4,7 +4,7 @@ pipeline {
     environment {
         APP_NAME = "laravel-sembako"
         DOCKER_IMAGE = "reihanananta/laravel-app"
-        STAGING_URL = "http://localhost:8081"
+        STAGING_URL = "http://localhost:8080"
         HEALTH_ENDPOINT = "/health"
     }
 
