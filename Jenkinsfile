@@ -34,7 +34,7 @@ pipeline {
             }
         }
 
-        stage('Deploy to Staging') {
+        stage('Build & Run Containers (Staging)') {
             steps {
                 bat '''
                 docker-compose down
@@ -53,11 +53,10 @@ pipeline {
             }
         }
 
-
-        stage('Unit & Feature Testing') {
+        stage('Unit & Feature Testing (Container)') {
             steps {
                 bat '''
-                php artisan test --coverage-html coverage
+                docker-compose exec -T app php artisan test --coverage-html coverage
                 '''
             }
             post {
@@ -96,7 +95,7 @@ pipeline {
             }
         }
 
-        stage('Deploy to Staging') {
+        stage('Deploy Updated Image (Staging)') {
             steps {
                 bat '''
                 docker-compose down
