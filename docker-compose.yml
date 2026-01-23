@@ -6,7 +6,6 @@ services:
       context: .
       dockerfile: Dockerfile
     image: reihanananta/laravel-app:latest
-    container_name: laravel-app
     restart: always
     working_dir: /var/www
     volumes:
@@ -32,7 +31,7 @@ services:
 
   db:
     image: postgres:15
-    container_name: laravel-db
+    container_name: laravel-dbpostgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: dbkevin
