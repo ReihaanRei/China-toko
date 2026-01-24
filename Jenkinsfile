@@ -177,14 +177,18 @@ pipeline {
                     retry(3) {
                         bat '''
                         echo [STAGING] Deploy container pakai image terbaru...
+                        
+                        set IMAGE_TAG=%BUILD_NUMBER%
+                        
                         docker-compose -f docker-compose.staging.yml down
                         docker-compose -f docker-compose.staging.yml pull
-                        docker-compose -f docker-compose.staging.yml up -d
+                        docker-compose -f docker-compose.staging.yml up -d --force-recreate
                         '''
                     }
                 }
             }
         }
+
 
         stage('Clear Cache & Reload (Staging)') {
             steps {
