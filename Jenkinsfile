@@ -203,18 +203,20 @@ pipeline {
         stage('Health Check') {
             steps {
                 bat '''
-                echo [STAGING] Tunggu container siap...
-                ping 127.0.0.1 -n 6 >nul
-
                 echo [STAGING] Health check ke %STAGING_URL%%HEALTH_ENDPOINT% ...
-                curl -f %STAGING_URL%%HEALTH_ENDPOINT% || (
-                    echo Health check gagal, coba ulang 1x...
-                    ping 127.0.0.1 -n 6 >nul
-                    curl -f %STAGING_URL%%HEALTH_ENDPOINT% || exit /b 1
+
+                for /L %%i in (1,1,10) do (
+                    echo [STAGING] Try %%i...
+                    curl -f %STAGING_URL%%HEALTH_ENDPOINT% && exit /b 0
+                    ping 127.0.0.1 -n 4 >nul
                 )
+
+                echo ❌ Health check gagal setelah 10 percobaan
+                exit /b 1
                 '''
             }
         }
+
 
         stage('Approve Production') {
             when { branch 'main' }

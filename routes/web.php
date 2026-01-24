@@ -21,6 +21,10 @@ use App\Http\Controllers\PurchaseController;
 |--------------------------------------------------------------------------
 */
 
+Route::get('/health', function () {
+    return response('OK', 200);
+});
+
 Route::get('/', [HomeController::class, 'index']);
 Route::get('/barang', [ProdukPublicController::class, 'index'])->name('barang.index');
 Route::get('/barang/{product}', [ProdukPublicController::class, 'show'])->name('barang.show');
@@ -83,9 +87,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::get('/health', function () {
-    return response()->json(['status' => 'ok'], 200);
-});
+
 
 
 require __DIR__.'/auth.php';
