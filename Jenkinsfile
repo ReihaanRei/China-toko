@@ -186,6 +186,18 @@ pipeline {
             }
         }
 
+        stage('Clear Cache & Reload (Staging)') {
+            steps {
+                bat '''
+                echo [STAGING] Clear cache Laravel + restart...
+
+                docker-compose -f docker-compose.staging.yml exec -T app php artisan optimize:clear
+                docker-compose -f docker-compose.staging.yml restart app webserver
+                '''
+            }
+        }
+
+
         stage('Fix Storage Permission (Staging)') {
             steps {
                 bat '''
