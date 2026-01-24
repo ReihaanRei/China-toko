@@ -85,8 +85,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::get('/health', function () {
     return response()->json(['status' => 'ok'], 200);
-});
-
+})->name('health');
 
 
 require __DIR__.'/auth.php';
