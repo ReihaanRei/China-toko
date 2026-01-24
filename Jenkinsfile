@@ -59,35 +59,31 @@ pipeline {
         }
 
         // ============================
-        // CI - BUILD + TEST (PAKAI docker-compose.ci.yml ✅)
+        // CI - BUILD + TEST
         // ============================
         stage('Build and Run Containers (CI)') {
             steps {
                 script {
                     retry(3) {
                         bat '''
-                            echo [CI] Build and Run Containers...
-                            docker-compose -f docker-compose.ci.yml down
-                            docker-compose -f docker-compose.ci.yml up -d --build
+                        echo [CI] Build and Run Containers...
+                        docker-compose -f docker-compose.ci.yml down
+                        docker-compose -f docker-compose.ci.yml up -d --build
                         '''
                     }
                 }
             }
         }
 
-
         stage('Wait DB Ready (CI)') {
             steps {
                 bat '''
                 echo [CI] Tunggu Postgres siap...
-
                 docker-compose -f docker-compose.ci.yml exec -T db sh -c "until pg_isready -U postgres -d dbkevin; do echo 'waiting for postgres...'; sleep 2; done"
-
                 echo [CI] Postgres sudah READY ✅
                 '''
             }
         }
-
 
         stage('Database Migration & Seeder (Testing)') {
             steps {
@@ -116,15 +112,12 @@ pipeline {
             }
         }
 
-
-
         stage('Collect Coverage Report') {
             steps {
                 bat '''
                 echo [CI] Collect coverage report from container...
 
                 FOR /F "tokens=*" %%i IN ('docker ps --format "{{.Names}}" ^| findstr app') DO set APP_CONTAINER=%%i
-
                 echo [CI] Detected container: %APP_CONTAINER%
 
                 rmdir /S /Q coverage 2>nul
@@ -136,7 +129,7 @@ pipeline {
         stage('Code Quality - Sonar Scan') {
             steps {
                 withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                bat '''
+                    bat '''
                     echo [SONAR] Running Sonar Scanner...
                     "C:\\ProgramData\\Jenkins\\.jenkins\\tools\\hudson.plugins.sonar.SonarRunnerInstallation\\sonar-scanner\\bin\\sonar-scanner.bat" ^
                     -Dsonar.host.url=http://localhost:9000 ^
@@ -146,14 +139,10 @@ pipeline {
                     -Dsonar.sources=app,resources ^
                     -Dsonar.tests=tests ^
                     -Dsonar.php.coverage.reportPaths=coverage/clover.xml
-                '''
+                    '''
                 }
             }
         }
-
-
-
-
 
         stage('Publish Coverage HTML') {
             steps {
@@ -168,14 +157,12 @@ pipeline {
             }
         }
 
-
         stage('Collect Test Report') {
             steps {
                 bat '''
                 echo [CI] Collect junit test report from container...
 
                 FOR /F "tokens=*" %%i IN ('docker ps --format "{{.Names}}" ^| findstr app') DO set APP_CONTAINER=%%i
-
                 echo [CI] Detected container: %APP_CONTAINER%
 
                 rmdir /S /Q test-results 2>nul
@@ -191,7 +178,6 @@ pipeline {
                 junit 'test-results/junit.xml'
             }
         }
-
 
         stage('Stop CI Containers') {
             steps {
@@ -218,7 +204,6 @@ pipeline {
             }
         }
 
-
         stage('Push Image to Registry') {
             steps {
                 timeout(time: 15, unit: 'MINUTES') {
@@ -236,11 +221,8 @@ pipeline {
                                 echo [PUSH] Login DockerHub...
                                 echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
 
-                                echo [PUSH] Push image BUILD_NUMBER dulu (lebih aman)...
+                                echo [PUSH] Push image BUILD_NUMBER dulu...
                                 docker push %DOCKER_IMAGE%:%BUILD_NUMBER%
-
-                                echo [PUSH] Tag latest dari build ini...
-                                docker tag %DOCKER_IMAGE%:%BUILD_NUMBER% %DOCKER_IMAGE%:latest
 
                                 echo [PUSH] Push image latest...
                                 docker push %DOCKER_IMAGE%:latest
@@ -253,7 +235,7 @@ pipeline {
         }
 
         // ============================
-        // STAGING DEPLOY (PAKAI staging compose ✅)
+        // STAGING DEPLOY
         // ============================
         stage('Deploy Updated Image (Staging)') {
             steps {
@@ -268,48 +250,37 @@ pipeline {
                         docker-compose --env-file .env.compose -f docker-compose.staging.yml down
                         docker-compose --env-file .env.compose -f docker-compose.staging.yml pull
                         docker-compose --env-file .env.compose -f docker-compose.staging.yml up -d --force-recreate
-
-                        docker ps --format "table {{.Names}}\t{{.Image}}"
                         '''
                     }
                 }
             }
         }
 
-
-
         stage('Clear Cache & Reload (Staging)') {
             steps {
                 bat '''
                 echo [STAGING] Clear cache Laravel + restart...
-
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan optimize:clear
                 docker-compose -f docker-compose.staging.yml restart app webserver
                 '''
             }
         }
 
-
         stage('Fix Storage Permission (Staging)') {
             steps {
                 bat '''
                 echo [STAGING] Fix folder + permission storage...
-
                 docker-compose -f docker-compose.staging.yml exec -T app sh -c "mkdir -p /var/www/storage/framework/sessions /var/www/storage/framework/views /var/www/storage/framework/cache"
-
                 docker-compose -f docker-compose.staging.yml exec -T app sh -c "chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache"
-
                 docker-compose -f docker-compose.staging.yml exec -T app sh -c "chmod -R 775 /var/www/storage /var/www/bootstrap/cache"
                 '''
             }
         }
 
-
         stage('Staging Setup (Migrate & Seed)') {
             steps {
                 bat '''
                 echo [STAGING] migrate + seed...
-
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan config:clear
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan storage:link
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan migrate --force
@@ -335,7 +306,6 @@ pipeline {
             }
         }
 
-
         stage('Approve Production') {
             when { branch 'main' }
             steps {
@@ -357,14 +327,12 @@ pipeline {
                         docker-compose --env-file .env.compose -f docker-compose.production.yml down
                         docker-compose --env-file .env.compose -f docker-compose.production.yml pull
                         docker-compose --env-file .env.compose -f docker-compose.production.yml up -d --force-recreate
-
-                        docker ps --format "table {{.Names}}\t{{.Image}}"
                         '''
                     }
                 }
             }
         }
-
+    }
 
     post {
         always {
