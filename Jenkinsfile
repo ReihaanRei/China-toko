@@ -26,6 +26,7 @@ pipeline {
                 echo [INFO] Cleaning workspace...
                 del /F /Q .env 2>nul
                 del /F /Q .env.testing 2>nul
+                del /F /Q .env.compose 2>nul
                 '''
             }
         }
@@ -75,7 +76,6 @@ pipeline {
             }
         }
 
-
         stage('Wait DB Ready (CI)') {
             steps {
                 bat '''
@@ -87,7 +87,6 @@ pipeline {
                 '''
             }
         }
-
 
         stage('Database Migration & Seeder (Testing)') {
             steps {
@@ -133,7 +132,6 @@ pipeline {
             }
         }
 
-
         stage('Push Image to Registry') {
             steps {
                 timeout(time: 15, unit: 'MINUTES') {
@@ -167,9 +165,8 @@ pipeline {
             }
         }
 
-
         // ============================
-        // STAGING DEPLOY (PAKAI staging compose ✅)
+        // STAGING DEPLOY (FIX UTAMA ✅)
         // ============================
         stage('Deploy Updated Image (Staging)') {
             steps {
@@ -177,18 +174,18 @@ pipeline {
                     retry(3) {
                         bat '''
                         echo [STAGING] Deploy container pakai image terbaru...
-                        
-                        set "IMAGE_TAG=%BUILD_NUMBER%"
-                        
-                        docker-compose -f docker-compose.staging.yml down
-                        docker-compose -f docker-compose.staging.yml pull
-                        docker-compose -f docker-compose.staging.yml up -d --build --force-recreate
+
+                        echo IMAGE_TAG=%BUILD_NUMBER% > .env.compose
+                        type .env.compose
+
+                        docker-compose --env-file .env.compose -f docker-compose.staging.yml down
+                        docker-compose --env-file .env.compose -f docker-compose.staging.yml pull
+                        docker-compose --env-file .env.compose -f docker-compose.staging.yml up -d --force-recreate
                         '''
                     }
                 }
             }
         }
-
 
         stage('Clear Cache & Reload (Staging)') {
             steps {
@@ -200,7 +197,6 @@ pipeline {
                 '''
             }
         }
-
 
         stage('Fix Storage Permission (Staging)') {
             steps {
@@ -216,7 +212,6 @@ pipeline {
             }
         }
 
-
         stage('Staging Setup (Migrate & Seed)') {
             steps {
                 bat '''
@@ -226,6 +221,16 @@ pipeline {
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan storage:link
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan migrate --force
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan db:seed --class=UserSeeder --force
+                '''
+            }
+        }
+
+        // ✅ tambahan kecil untuk bukti image sudah baru
+        stage('Verify Running Image') {
+            steps {
+                bat '''
+                echo [STAGING] Container images:
+                docker ps --format "table {{.Names}}\t{{.Image}}"
                 '''
             }
         }
@@ -246,7 +251,6 @@ pipeline {
                 '''
             }
         }
-
 
         stage('Approve Production') {
             when { branch 'main' }
