@@ -169,6 +169,7 @@ pipeline {
                 echo [STAGING] migrate + seed...
 
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan config:clear
+                docker-compose -f docker-compose.staging.yml exec -T app php artisan storage:link
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan migrate --force
                 docker-compose -f docker-compose.staging.yml exec -T app php artisan db:seed --class=UserSeeder --force
                 '''
