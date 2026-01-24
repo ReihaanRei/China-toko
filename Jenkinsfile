@@ -135,22 +135,22 @@ pipeline {
 
         stage('Code Quality - Sonar Scan') {
             steps {
-                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                    bat '''
+                withCredentials([string(credentialsId: 'sonarcloud', variable: 'SONAR_TOKEN')]) {
+                bat '''
                     echo [SONAR] Running Sonar Scanner...
-
-                    sonar-scanner ^
+                    "C:\\ProgramData\\Jenkins\\.jenkins\\tools\\hudson.plugins.sonar.SonarRunnerInstallation\\sonar-scanner\\bin\\sonar-scanner.bat" ^
                     -Dsonar.host.url=http://localhost:9000 ^
                     -Dsonar.token=%SONAR_TOKEN% ^
                     -Dsonar.projectKey=laravel-sembako ^
                     -Dsonar.projectName=laravel-sembako ^
                     -Dsonar.sources=app,resources ^
                     -Dsonar.tests=tests ^
-                    -Dsonar.php.coverage.reportPaths=storage/coverage/clover.xml
-                    '''
+                    -Dsonar.php.coverage.reportPaths=coverage/clover.xml
+                '''
                 }
             }
         }
+
 
 
 
