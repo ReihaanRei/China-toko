@@ -121,47 +121,71 @@ pipeline {
         // BUILD IMAGE + PUSH
         // ============================
         stage('Build Docker Image') {
+            environment {
+                DOCKER_BUILDKIT = "1"
+            }
             steps {
                 bat '''
                 echo [BUILD] Build docker image...
-                docker build -t %DOCKER_IMAGE%:latest .
-                docker tag %DOCKER_IMAGE%:latest %DOCKER_IMAGE%:%BUILD_NUMBER%
+                docker build -t %DOCKER_IMAGE%:%BUILD_NUMBER% .
+                docker tag %DOCKER_IMAGE%:%BUILD_NUMBER% %DOCKER_IMAGE%:latest
                 '''
             }
         }
 
+
         stage('Push Image to Registry') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-creds',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_PASS'
-                )]) {
-                    bat '''
-                    echo [PUSH] Login DockerHub...
-                    echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
+                timeout(time: 15, unit: 'MINUTES') {
+                    withCredentials([usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )]) {
+                        script {
+                            retry(3) {
+                                bat '''
+                                echo [PUSH] Logout Docker (clean session)...
+                                docker logout
 
-                    echo [PUSH] Push image...
-                    docker push %DOCKER_IMAGE%:latest
-                    docker push %DOCKER_IMAGE%:%BUILD_NUMBER%
-                    '''
+                                echo [PUSH] Login DockerHub...
+                                echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
+
+                                echo [PUSH] Push image BUILD_NUMBER dulu (lebih aman)...
+                                docker push %DOCKER_IMAGE%:%BUILD_NUMBER%
+
+                                echo [PUSH] Tag latest dari build ini...
+                                docker tag %DOCKER_IMAGE%:%BUILD_NUMBER% %DOCKER_IMAGE%:latest
+
+                                echo [PUSH] Push image latest...
+                                docker push %DOCKER_IMAGE%:latest
+                                '''
+                            }
+                        }
+                    }
                 }
             }
         }
+
 
         // ============================
         // STAGING DEPLOY (PAKAI staging compose ✅)
         // ============================
         stage('Deploy Updated Image (Staging)') {
             steps {
-                bat '''
-                echo [STAGING] Deploy container pakai image terbaru...
-                docker-compose -f docker-compose.staging.yml down
-                docker-compose -f docker-compose.staging.yml pull
-                docker-compose -f docker-compose.staging.yml up -d
-                '''
+                script {
+                    retry(3) {
+                        bat '''
+                        echo [STAGING] Deploy container pakai image terbaru...
+                        docker-compose -f docker-compose.staging.yml down
+                        docker-compose -f docker-compose.staging.yml pull
+                        docker-compose -f docker-compose.staging.yml up -d
+                        '''
+                    }
+                }
             }
         }
+
 
         stage('Staging Setup (Migrate & Seed)') {
             steps {
