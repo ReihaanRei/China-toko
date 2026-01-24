@@ -6,6 +6,8 @@ pipeline {
         DOCKER_IMAGE = "reihanananta/laravel-app"
         STAGING_URL = "http://localhost:8000"
         HEALTH_ENDPOINT = "/health"
+        COMPOSE_HTTP_TIMEOUT = "300"
+        DOCKER_CLIENT_TIMEOUT = "300"
     }
 
     stages {
@@ -58,15 +60,20 @@ pipeline {
         // ============================
         // CI - BUILD + TEST (PAKAI docker-compose.ci.yml ✅)
         // ============================
-        stage('Build & Run Containers (CI)') {
+        stage('Build and Run Containers (CI)') {
             steps {
-                bat '''
-                echo [CI] Build & Run Containers...
-                docker-compose -f docker-compose.ci.yml down
-                docker-compose -f docker-compose.ci.yml up -d --build
-                '''
+                script {
+                    retry(3) {
+                        bat '''
+                            echo [CI] Build and Run Containers...
+                            docker-compose -f docker-compose.ci.yml down
+                            docker-compose -f docker-compose.ci.yml up -d --build
+                        '''
+                    }
+                }
             }
         }
+
 
         stage('Wait DB Ready (CI)') {
             steps {
