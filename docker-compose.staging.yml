@@ -2,7 +2,7 @@ version: "3.8"
 
 services:
   app:
-    image: reihanananta/laravel-app:latest
+    image: reihanananta/laravel-app:${IMAGE_TAG}
     restart: always
     working_dir: /var/www
     environment:
@@ -14,6 +14,7 @@ services:
       DB_DATABASE: dbkevin
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
+      VIEW_COMPILED_PATH: /var/www/storage/framework/views
     depends_on:
       - db
     networks:
@@ -22,6 +23,9 @@ services:
       - ./.env:/var/www/.env:ro
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
+      - build_data:/var/www/public/build
+      - public_storage:/var/www/public/storage
+
 
   webserver:
     build:
@@ -35,6 +39,13 @@ services:
       - app
     networks:
       - laravel
+    volumes:
+      - storage_data:/var/www/storage
+      - cache_data:/var/www/bootstrap/cache
+      - build_data:/var/www/public/build
+      - public_storage:/var/www/public/storage
+      - public_data:/var/www/public
+
 
   db:
     image: postgres:15
@@ -48,6 +59,11 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dbkevin"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - laravel
 
@@ -58,3 +74,6 @@ volumes:
   pgdata:
   storage_data:
   cache_data:
+  build_data:
+  public_storage:
+  public_data:
