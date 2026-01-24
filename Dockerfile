@@ -12,7 +12,7 @@ RUN npm run build
 
 
 # =========================
-# 2) BACKEND PHP
+# 2) BACKEND PHP (Laravel)
 # =========================
 FROM php:8.2-fpm
 
@@ -23,19 +23,18 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /var/www
 
-# ✅ Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # copy project
 COPY . .
 
-# ✅ INI YANG KURANG (WAJIB ADA)
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader
+# composer dependencies
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
 
 # copy vite build output
 COPY --from=frontend /app/public/build /var/www/public/build
 
-# ✅ buat folder storage framework & set permission
+# permission
 RUN mkdir -p storage/framework/sessions storage/framework/cache storage/framework/views storage/logs \
     && chown -R www-data:www-data /var/www \
     && chmod -R 775 storage bootstrap/cache

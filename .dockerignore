@@ -1,36 +1,11 @@
-# Git
 .git
 .gitignore
-
-# Env files
-.env
-.env.testing
-
-# Dependencies
-/node_modules
-/vendor
-
-# Laravel storage caches & logs
-/storage/logs
-/storage/framework/cache
-/storage/framework/sessions
-/storage/framework/views
-
-# Public symlink storage (opsional)
+node_modules
+vendor
+storage/*.log
+storage/framework/cache
+storage/framework/sessions
+storage/framework/views
 public/storage
+.env
 
-# Tests (opsional - biasanya tidak dibutuhkan di production image)
-tests
-
-# IDE / OS junk
-.vscode
-.idea
-.DS_Store
-
-# # Docs (opsional)
-# README.md
-# *.md
-
-# # Docker files (opsional)
-# docker-compose*.yml
-# Jenkinsfile

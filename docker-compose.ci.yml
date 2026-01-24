@@ -1,3 +1,5 @@
+version: "3.8"
+
 services:
   app:
     build:
@@ -12,24 +14,15 @@ services:
       - laravel
     environment:
       APP_ENV: testing
+      APP_DEBUG: "true"
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: 5432
       DB_DATABASE: dbkevin
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
-
-  webserver:
-    image: nginx:alpine
-    ports:
-      - "8000:80"
     volumes:
       - ./:/var/www
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      - app
-    networks:
-      - laravel
 
   db:
     image: postgres:15

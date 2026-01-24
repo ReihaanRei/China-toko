@@ -1,0 +1,9 @@
+FROM nginx:alpine
+
+WORKDIR /var/www
+
+# copy source code supaya nginx bisa baca /public
+COPY . /var/www
+
+# copy nginx config
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
