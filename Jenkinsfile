@@ -104,16 +104,18 @@ pipeline {
                 bat '''
                 echo [CI] running tests with coverage...
 
-                docker-compose -f docker-compose.ci.yml exec -T app sh -c "mkdir -p storage/coverage/html"
+                docker-compose -f docker-compose.ci.yml exec -T app sh -c "mkdir -p storage/coverage/html storage/test-results"
 
                 docker-compose -f docker-compose.ci.yml exec -T app sh -c "\
                 XDEBUG_MODE=coverage php artisan test --env=testing \
+                --log-junit storage/test-results/junit.xml \
                 --coverage-clover storage/coverage/clover.xml \
                 --coverage-html storage/coverage/html \
                 "
                 '''
             }
         }
+
 
 
         stage('Collect Coverage Report') {
@@ -128,6 +130,43 @@ pipeline {
                 rmdir /S /Q coverage 2>nul
                 docker cp %APP_CONTAINER%:/var/www/storage/coverage ./coverage
                 '''
+            }
+        }
+
+        stage('Publish Coverage HTML') {
+            steps {
+                publishHTML(target: [
+                    reportDir: 'coverage/html',
+                    reportFiles: 'index.html',
+                    reportName: 'Coverage Report',
+                    keepAll: true,
+                    alwaysLinkToLastBuild: true,
+                    allowMissing: false
+                ])
+            }
+        }
+
+
+        stage('Collect Test Report') {
+            steps {
+                bat '''
+                echo [CI] Collect junit test report from container...
+
+                FOR /F "tokens=*" %%i IN ('docker ps --format "{{.Names}}" ^| findstr app') DO set APP_CONTAINER=%%i
+
+                echo [CI] Detected container: %APP_CONTAINER%
+
+                rmdir /S /Q test-results 2>nul
+                mkdir test-results
+
+                docker cp %APP_CONTAINER%:/var/www/storage/test-results/junit.xml ./test-results/junit.xml
+                '''
+            }
+        }
+
+        stage('Publish Test Result') {
+            steps {
+                junit 'test-results/junit.xml'
             }
         }
 
@@ -290,7 +329,7 @@ pipeline {
             docker-compose -f docker-compose.staging.yml ps
             '''
 
-            archiveArtifacts artifacts: 'coverage/**', fingerprint: true
+            archiveArtifacts artifacts: 'coverage/**, test-results/**', fingerprint: true
         }
 
         success {
