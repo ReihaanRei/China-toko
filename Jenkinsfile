@@ -307,14 +307,12 @@ pipeline {
         }
 
         stage('Approve Production') {
-            when { branch 'main' }
             steps {
                 input message: 'Deploy ke PRODUCTION?'
             }
         }
 
         stage('Deploy Updated Image (Production)') {
-            when { branch 'main' }
             steps {
                 script {
                     retry(3) {
@@ -330,6 +328,23 @@ pipeline {
                         '''
                     }
                 }
+            }
+        }
+
+        stage('Health Check (Production)') {
+            steps {
+                bat '''
+                echo [PROD] Health check ke http://localhost:8001/health ...
+
+                for /L %%i in (1,1,10) do (
+                    echo [PROD] Try %%i...
+                    curl -f http://localhost:8001/health && exit /b 0
+                    ping 127.0.0.1 -n 4 >nul
+                )
+
+                echo ❌ Health check gagal setelah 10 percobaan
+                exit /b 1
+                '''
             }
         }
     }
