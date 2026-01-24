@@ -178,11 +178,11 @@ pipeline {
                         bat '''
                         echo [STAGING] Deploy container pakai image terbaru...
                         
-                        set IMAGE_TAG=%BUILD_NUMBER%
+                        set "IMAGE_TAG=%BUILD_NUMBER%"
                         
                         docker-compose -f docker-compose.staging.yml down
                         docker-compose -f docker-compose.staging.yml pull
-                        docker-compose -f docker-compose.staging.yml up -d --force-recreate
+                        docker-compose -f docker-compose.staging.yml up -d --build --force-recreate
                         '''
                     }
                 }

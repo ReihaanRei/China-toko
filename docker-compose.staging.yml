@@ -24,13 +24,14 @@ services:
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
       - build_data:/var/www/public/build
+      - public_storage:/var/www/public/storage
 
 
   webserver:
     build:
       context: .
       dockerfile: Dockerfile.nginx
-    container_name: laravel-nginxstg2
+    container_name: laravel-nginxstg3
     restart: unless-stopped
     ports:
       - "8000:80"
@@ -42,11 +43,12 @@ services:
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
       - build_data:/var/www/public/build
+      - public_storage:/var/www/public/storage
 
 
   db:
     image: postgres:15
-    container_name: laravel-dbpostgresstg2
+    container_name: laravel-dbpostgresstg3
     restart: unless-stopped
     environment:
       POSTGRES_DB: dbkevin
@@ -72,3 +74,4 @@ volumes:
   storage_data:
   cache_data:
   build_data:
+  public_storage:
