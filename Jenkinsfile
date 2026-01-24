@@ -99,14 +99,41 @@ pipeline {
             }
         }
 
-        stage('Unit & Feature Testing (CI)') {
+        stage('Unit Test + Coverage (CI)') {
             steps {
                 bat '''
-                echo [CI] running tests...
-                docker-compose -f docker-compose.ci.yml exec -T app php artisan test --env=testing
+                echo [CI] running tests with coverage...
+
+                docker-compose -f docker-compose.ci.yml exec -T app sh -c "mkdir -p storage/coverage/html"
+
+                docker-compose -f docker-compose.ci.yml exec -T app sh -c "\
+                XDEBUG_MODE=coverage php artisan test --env=testing \
+                --coverage-clover storage/coverage/clover.xml \
+                "
+
+                echo [CI] Generate HTML report...
+                docker-compose -f docker-compose.ci.yml exec -T app sh -c "\
+                phpcov merge --clover storage/coverage/clover.xml --html storage/coverage/html \
+                "
                 '''
             }
         }
+
+        stage('Collect Coverage Report') {
+            steps {
+                bat '''
+                echo [CI] Collect coverage report from container...
+
+                FOR /F "tokens=*" %%i IN ('docker ps --format "{{.Names}}" ^| findstr app') DO set APP_CONTAINER=%%i
+
+                echo [CI] Detected container: %APP_CONTAINER%
+
+                rmdir /S /Q coverage 2>nul
+                docker cp %APP_CONTAINER%:/var/www/storage/coverage ./coverage
+                '''
+            }
+        }
+
 
         stage('Stop CI Containers') {
             steps {
@@ -265,6 +292,8 @@ pipeline {
             echo [INFO] Docker status staging:
             docker-compose -f docker-compose.staging.yml ps
             '''
+
+            archiveArtifacts artifacts: 'coverage/**', fingerprint: true
         }
 
         success {
