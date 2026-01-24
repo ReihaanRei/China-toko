@@ -19,7 +19,7 @@ services:
     networks:
       - laravel
     volumes:
-      # - app_data:/var/www
+      - app_data:/var/www
       - ./.env:/var/www/.env:ro
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
@@ -35,7 +35,7 @@ services:
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       # ✅ ini yang WAJIB supaya nginx bisa baca public + build assets
-      # - app_data:/var/www:ro
+      - app_data:/var/www:ro
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
     depends_on:
