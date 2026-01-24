@@ -133,6 +133,21 @@ pipeline {
             }
         }
 
+        stage('Code Quality - Sonar Scan') {
+            steps {
+                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                    bat '''
+                    echo [SONAR] Running Sonar Scanner...
+
+                    sonar-scanner ^
+                    -Dsonar.host.url=http://localhost:9000 ^
+                    -Dsonar.login=%SONAR_TOKEN%
+                    '''
+                }
+            }
+        }
+
+
         stage('Publish Coverage HTML') {
             steps {
                 publishHTML(target: [
