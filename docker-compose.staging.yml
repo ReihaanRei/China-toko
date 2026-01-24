@@ -8,7 +8,6 @@ services:
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
-
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: 5432
@@ -20,7 +19,7 @@ services:
     networks:
       - laravel
     volumes:
-      - app_data:/var/www
+      # - app_data:/var/www
       - ./.env:/var/www/.env:ro
       # .env.testing tidak perlu untuk production
       # - ./.env.testing:/var/www/.env.testing:ro
