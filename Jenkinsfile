@@ -109,15 +109,12 @@ pipeline {
                 docker-compose -f docker-compose.ci.yml exec -T app sh -c "\
                 XDEBUG_MODE=coverage php artisan test --env=testing \
                 --coverage-clover storage/coverage/clover.xml \
-                "
-
-                echo [CI] Generate HTML report...
-                docker-compose -f docker-compose.ci.yml exec -T app sh -c "\
-                phpcov merge --clover storage/coverage/clover.xml --html storage/coverage/html \
+                --coverage-html storage/coverage/html \
                 "
                 '''
             }
         }
+
 
         stage('Collect Coverage Report') {
             steps {
