@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: reihanananta/laravel-app:${IMAGE_TAG}
+    image: reihanananta/laravel-app:latest
     restart: always
     working_dir: /var/www
     depends_on:
