@@ -14,6 +14,7 @@ services:
       DB_DATABASE: dbkevin
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
+      VIEW_COMPILED_PATH: /var/www/storage/framework/views
     depends_on:
       - db
     networks:
