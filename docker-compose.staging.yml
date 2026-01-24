@@ -30,7 +30,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.nginx
-    container_name: laravel-nginxstg
+    container_name: laravel-nginxstg1
     restart: unless-stopped
     ports:
       - "8000:80"
@@ -46,7 +46,7 @@ services:
 
   db:
     image: postgres:15
-    container_name: laravel-dbpostgresstg
+    container_name: laravel-dbpostgresstg1
     restart: unless-stopped
     environment:
       POSTGRES_DB: dbkevin
