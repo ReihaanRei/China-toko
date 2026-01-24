@@ -8,6 +8,7 @@ pipeline {
         HEALTH_ENDPOINT = "/health"
         COMPOSE_HTTP_TIMEOUT = "300"
         DOCKER_CLIENT_TIMEOUT = "300"
+        IMAGE_TAG = "${BUILD_NUMBER}"
     }
 
     stages {
