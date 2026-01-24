@@ -135,17 +135,26 @@ pipeline {
 
         stage('Code Quality - Sonar Scan') {
             steps {
-                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                    bat '''
-                    echo [SONAR] Running Sonar Scanner...
-
-                    sonar-scanner ^
-                    -Dsonar.host.url=http://localhost:9000 ^
-                    -Dsonar.login=%SONAR_TOKEN%
-                    '''
+                withSonarQubeEnv('sonarqube-local') {
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        script {
+                            def scannerHome = tool 'sonar-scanner'
+                            bat """
+                            echo [SONAR] Running Sonar Scanner...
+                            "${scannerHome}\\bin\\sonar-scanner.bat" ^
+                            -Dsonar.login=%SONAR_TOKEN% ^
+                            -Dsonar.projectKey=laravel-sembako ^
+                            -Dsonar.projectName=laravel-sembako ^
+                            -Dsonar.sources=app,resources ^
+                            -Dsonar.tests=tests ^
+                            -Dsonar.php.coverage.reportPaths=storage/coverage/clover.xml
+                            """
+                        }
+                    }
                 }
             }
         }
+
 
 
         stage('Publish Coverage HTML') {
