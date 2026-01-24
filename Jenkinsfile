@@ -167,17 +167,6 @@ pipeline {
             }
         }
 
-        stage('Build Vite Assets (Host)') {
-            steps {
-                bat '''
-                echo [STAGING] Build Vite assets di workspace Jenkins...
-                npm install
-                npm run build
-                '''
-            }
-        }
-
-
         // ============================
         // STAGING DEPLOY (PAKAI staging compose ✅)
         // ============================
