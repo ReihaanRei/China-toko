@@ -337,12 +337,12 @@ pipeline {
 
 
         stage('Approve Production') {
-            when { branch 'main' }
-            steps {
-                input message: 'Deploy ke PRODUCTION?'
+                when { branch 'main' }
+                steps {
+                    input message: 'Deploy ke PRODUCTION?'
+                }
             }
         }
-    }
 
         stage('Deploy Updated Image (Production)') {
             when { branch 'main' }
