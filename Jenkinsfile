@@ -186,6 +186,20 @@ pipeline {
             }
         }
 
+        stage('Fix Storage Permission (Staging)') {
+            steps {
+                bat '''
+                echo [STAGING] Fix folder + permission storage...
+
+                docker-compose -f docker-compose.staging.yml exec -T app sh -c "mkdir -p /var/www/storage/framework/sessions /var/www/storage/framework/views /var/www/storage/framework/cache"
+
+                docker-compose -f docker-compose.staging.yml exec -T app sh -c "chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache"
+
+                docker-compose -f docker-compose.staging.yml exec -T app sh -c "chmod -R 775 /var/www/storage /var/www/bootstrap/cache"
+                '''
+            }
+        }
+
 
         stage('Staging Setup (Migrate & Seed)') {
             steps {
