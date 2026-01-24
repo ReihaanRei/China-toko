@@ -61,7 +61,6 @@ class PurchaseController extends Controller
                     'product_id' => $product->id,
                     'jumlah' => $item['qty'],
                     'tipe' => 'keluar',
-                    'source' => 'checkout',
                     'keterangan' => 'Pengurangan stok dari checkout',
                 ]);
             }

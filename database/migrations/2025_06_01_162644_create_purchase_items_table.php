@@ -13,7 +13,7 @@ class CreatePurchaseItemsTable extends Migration
             $table->foreignId('purchase_id')->constrained()->onDelete('cascade');
             $table->foreignId('product_id')->constrained()->onDelete('cascade');
             $table->integer('qty');
-            $table->integer('harga'); // harga satuan saat pembelian
+            $table->integer('harga_satuan'); // harga satuan saat pembelian
             $table->timestamps();
         });
     }

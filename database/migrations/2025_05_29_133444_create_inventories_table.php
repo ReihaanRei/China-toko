@@ -17,7 +17,7 @@ return new class extends Migration
         $table->string('tipe');
         $table->integer('jumlah');
         $table->string('keterangan')->nullable();
-        $table->string('tipe_p');
+        // $table->string('tipe_p');
         $table->timestamps();
     });
 }

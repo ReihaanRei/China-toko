@@ -71,13 +71,26 @@ export default function ProdukIndex({ auth, products, sort }) {
                         '-'
                       )}
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 flex gap-3 items-center">
                       <Link
                         href={`/dashboard/admin/produk/${product.id}/edit`}
                         className="text-blue-600 hover:underline"
                       >
                         Edit
                       </Link>
+
+                      <button
+                        onClick={() => {
+                          if (!confirm(`Yakin ingin menghapus produk "${product.nama}"?`)) return;
+
+                          router.delete(`/dashboard/admin/produk/${product.id}`, {
+                            preserveScroll: true,
+                          });
+                        }}
+                        className="text-red-600 hover:underline"
+                      >
+                        Hapus
+                      </button>
                     </td>
                   </tr>
                 ))

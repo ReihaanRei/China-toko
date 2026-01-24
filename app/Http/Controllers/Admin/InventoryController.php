@@ -85,7 +85,7 @@ class InventoryController extends Controller
     public function report()
     {
         $report = Inventory::with('product')
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as bulan, tipe, product_id, SUM(jumlah) as total_jumlah")
+            ->selectRaw("to_char(created_at, 'YYYY-MM') as bulan, tipe, product_id, SUM(jumlah) as total_jumlah")
             ->groupBy('bulan', 'tipe', 'product_id')
             ->orderBy('bulan')
             ->get()
@@ -117,4 +117,5 @@ class InventoryController extends Controller
             'monthlyReport' => $report,
         ]);
     }
+
 }

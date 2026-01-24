@@ -24,6 +24,20 @@ export default function Cart() {
     localStorage.setItem('cart', JSON.stringify(updatedCart));
   };
 
+  // ✅ hapus 1 item dari cart
+  const removeItem = (index) => {
+    const updatedCart = cart.filter((_, i) => i !== index);
+    setCart(updatedCart);
+    localStorage.setItem('cart', JSON.stringify(updatedCart));
+  };
+
+  // ✅ hapus semua isi cart
+  const clearCart = () => {
+    if (!confirm("Yakin ingin mengosongkan keranjang?")) return;
+    localStorage.removeItem("cart");
+    setCart([]);
+  };
+
   const handleCheckout = async () => {
     if (!nama || !alamat || !telepon || !pembayaran) {
       alert('Harap lengkapi semua form.');
@@ -39,7 +53,7 @@ export default function Cart() {
         telepon,
         pembayaran,
         items: cart.map(item => ({
-          product_id: item.id, 
+          product_id: item.id,
           qty: item.qty,
           harga: item.harga,
         })),
@@ -91,19 +105,23 @@ export default function Cart() {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {/* ✅ tombol hapus item */}
                     <button
-                      onClick={() => updateQty(index, 0)}
+                      onClick={() => removeItem(index)}
                       className="bg-gray-700 hover:bg-red-700 text-white rounded px-3 py-1 font-bold flex items-center gap-1"
                     >
                       🗑️ <span>Hapus</span>
                     </button>
+
                     <button
                       onClick={() => updateQty(index, item.qty - 1)}
                       className="bg-red-600 hover:bg-red-700 rounded px-2 py-1 font-bold"
                     >
                       -
                     </button>
+
                     <p className="font-bold text-yellow-500">{item.qty}</p>
+
                     <button
                       onClick={() => updateQty(index, item.qty + 1)}
                       className="bg-green-600 hover:bg-green-700 rounded px-2 py-1 font-bold"
@@ -113,8 +131,19 @@ export default function Cart() {
                   </div>
                 </div>
               ))}
-              <div className="mt-6 text-right">
-                <p className="text-xl font-semibold text-yellow-500">Total: Rp {total.toLocaleString()}</p>
+
+              {/* ✅ tombol clear cart + total */}
+              <div className="mt-6 flex justify-between items-center">
+                <button
+                  onClick={clearCart}
+                  className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded text-white font-semibold"
+                >
+                  Hapus Semua
+                </button>
+
+                <p className="text-xl font-semibold text-yellow-500">
+                  Total: Rp {total.toLocaleString()}
+                </p>
               </div>
             </div>
 
@@ -162,10 +191,7 @@ export default function Cart() {
           </>
         )}
 
-        <Link
-          href="/barang"
-          className="inline-block mt-6 text-yellow-400 hover:text-yellow-500"
-        >
+        <Link href="/barang" className="inline-block mt-6 text-yellow-400 hover:text-yellow-500">
           &larr; Lanjut Belanja
         </Link>
       </main>
