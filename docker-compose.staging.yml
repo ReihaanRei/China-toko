@@ -20,13 +20,11 @@ services:
     networks:
       - laravel
     volumes:
-      # - ./:/var/www
       - ./.env:/var/www/.env:ro
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
-      - build_data:/var/www/public/build
+      # - build_data:/var/www/public/build
       - public_storage:/var/www/public/storage
-      - public_data:/var/www/public
 
 
   webserver:
@@ -42,11 +40,9 @@ services:
     networks:
       - laravel
     volumes:
-      # - ./:/var/www
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
-      - build_data:/var/www/public/build
+      # - build_data:/var/www/public/build
       - public_storage:/var/www/public/storage
       - public_data:/var/www/public
 
@@ -78,6 +74,6 @@ volumes:
   pgdata:
   storage_data:
   cache_data:
-  build_data:
+  # build_data:
   public_storage:
   public_data:
