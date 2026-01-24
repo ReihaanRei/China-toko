@@ -25,7 +25,6 @@ services:
       - cache_data:/var/www/bootstrap/cache
       - build_data:/var/www/public/build
       - public_storage:/var/www/public/storage
-      - public_data:/var/www/public
 
 
   webserver:
@@ -45,7 +44,6 @@ services:
       - cache_data:/var/www/bootstrap/cache
       - build_data:/var/www/public/build
       - public_storage:/var/www/public/storage
-      - public_data:/var/www/public
 
 
   db:
@@ -77,4 +75,3 @@ volumes:
   cache_data:
   build_data:
   public_storage:
-  public_data:
