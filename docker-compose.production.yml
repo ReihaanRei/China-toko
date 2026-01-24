@@ -1,0 +1,61 @@
+services:
+  app:
+    image: reihanananta/laravel-app:${IMAGE_TAG}
+    container_name: prod-app
+    restart: always
+    environment:
+      APP_ENV: production
+    volumes:
+      - prod_storage:/var/www/storage
+      - prod_public:/var/www/public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - prod_network
+
+  webserver:
+    image: nginx:alpine
+    container_name: prod-webserver
+    restart: always
+    ports:
+      - "8001:80"
+    volumes:
+      # NGINX config (wajib kamu sediakan)
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+      # Laravel code read-only (diambil dari app container build path)
+      # Karena kita pakai image, Nginx butuh akses ke /var/www/public
+      # Cara paling aman: share via volume dari app
+      - prod_public:/var/www/public:ro
+    depends_on:
+      - app
+    networks:
+      - prod_network
+
+  db:
+    image: postgres:15
+    container_name: prod-db
+    restart: always
+    environment:
+      POSTGRES_DB: dbkevin
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dbkevin"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - prod_dbdata:/var/lib/postgresql/data
+    networks:
+      - prod_network
+
+volumes:
+  prod_dbdata:
+  prod_storage:
+  prod_public:
+
+networks:
+  prod_network:
+    driver: bridge

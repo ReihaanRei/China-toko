@@ -344,6 +344,29 @@ pipeline {
         }
     }
 
+    stage('Deploy Updated Image (Production)') {
+        when { branch 'main' }
+        steps {
+            script {
+                retry(3) {
+                    bat '''
+                    echo [PROD] Deploy pakai tag build number...
+
+                    echo IMAGE_TAG=%BUILD_NUMBER% > .env.compose
+                    type .env.compose
+
+                    docker-compose --env-file .env.compose -f docker-compose.production.yml down
+                    docker-compose --env-file .env.compose -f docker-compose.production.yml pull
+                    docker-compose --env-file .env.compose -f docker-compose.production.yml up -d --force-recreate
+
+                    docker ps --format "table {{.Names}}\t{{.Image}}"
+                    '''
+                }
+            }
+        }
+    }
+
+
     post {
         always {
             bat '''
