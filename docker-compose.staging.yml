@@ -23,9 +23,9 @@ services:
       - ./.env:/var/www/.env:ro
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
-      - build_data:/var/www/public/build
+      # - build_data:/var/www/public/build
       # - public_storage:/var/www/public/storage
-      # - public_data:/var/www/public
+      - public_data:/var/www/public
 
 
   webserver:
@@ -43,9 +43,9 @@ services:
     volumes:
       - storage_data:/var/www/storage
       - cache_data:/var/www/bootstrap/cache
-      - build_data:/var/www/public/build
+      # - build_data:/var/www/public/build
       # - public_storage:/var/www/public/storage
-      # - public_data:/var/www/public
+      - public_data:/var/www/public
 
 
   db:
@@ -75,6 +75,6 @@ volumes:
   pgdata:
   storage_data:
   cache_data:
-  build_data:
+  # build_data:
   # public_storage:
-  # public_data:
+  public_data:
