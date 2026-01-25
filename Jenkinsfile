@@ -349,6 +349,19 @@ pipeline {
             }
         }
 
+        stage('Production Setup (Migrate & Cache)') {
+            steps {
+                bat '''
+                echo [PROD] Clear cache + migrate...
+                docker-compose -f docker-compose.production.yml exec -T app php artisan optimize:clear
+                docker-compose -f docker-compose.production.yml exec -T app php artisan storage:link
+                docker-compose -f docker-compose.production.yml exec -T app php artisan migrate --force
+                docker-compose -f docker-compose.production.yml exec -T app php artisan db:seed --class=UserSeeder --force
+                '''
+            }
+        }
+
+
         stage('Health Check (Production)') {
             steps {
                 bat '''
