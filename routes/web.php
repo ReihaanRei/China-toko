@@ -22,7 +22,11 @@ use App\Http\Controllers\PurchaseController;
 */
 
 Route::get('/health', function () {
-    return response('OK', 200);
+    return response()->json([
+        "status" => "ok",
+        "app" => config('app.name'),
+        "time" => now()
+    ]);
 });
 
 Route::get('/', [HomeController::class, 'index']);
