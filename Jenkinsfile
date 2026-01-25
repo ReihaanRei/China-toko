@@ -257,27 +257,37 @@ pipeline {
                 if exist security-report rmdir /S /Q security-report
                 mkdir security-report
 
+                echo [SECURITY] Cek image.tar...
+                if not exist image.tar (
+                    echo [SECURITY] ERROR: image.tar tidak ditemukan!
+                    exit /b 1
+                )
+
                 echo [SECURITY] Generate report JSON dari image.tar...
                 docker run --rm ^
-                -v %CD%:/work ^
+                -v "%WORKSPACE%:/work" ^
                 aquasec/trivy:latest image ^
                 --input /work/image.tar ^
+                --severity HIGH,CRITICAL ^
+                --ignore-unfixed ^
                 --format json ^
                 --output /work/security-report/trivy-report.json
 
                 echo [SECURITY] Convert JSON -> HTML...
                 docker run --rm ^
-                -v %CD%:/work ^
+                -v "%WORKSPACE%:/work" ^
                 aquasec/trivy:latest convert ^
                 --format template ^
-                --template "@contrib/html.tpl" ^
+                --template "@/contrib/html.tpl" ^
                 --input /work/security-report/trivy-report.json ^
                 --output /work/security-report/trivy-report.html
 
                 echo [SECURITY] ✅ Report siap: security-report/trivy-report.html
                 '''
+                archiveArtifacts artifacts: 'security-report/*', fingerprint: true
             }
         }
+
 
         stage('Publish Security Report (Trivy)') {
             steps {
