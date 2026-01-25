@@ -438,15 +438,47 @@ pipeline {
             echo [CLEANUP] Hapus file scan sementara...
             del /F /Q image.tar 2>nul
             '''
-
         }
 
         success {
             echo "✅ Pipeline SUCCESS - CI/CD berjalan dengan baik"
+
+            emailext(
+                subject: "✅ SUCCESS: ${JOB_NAME} #${BUILD_NUMBER}",
+                body: """Build SUCCESS ✅
+
+    Job: ${JOB_NAME}
+    Build: #${BUILD_NUMBER}
+    Branch: ${GIT_BRANCH}
+    URL: ${BUILD_URL}
+
+    Artifacts:
+    - coverage/**
+    - test-results/**
+
+    Silakan cek Jenkins untuk detail.
+    """,
+                to: "reihanheryawan.rah@gmail.com"
+            )
         }
 
         failure {
             echo "❌ Pipeline FAILED - Periksa log Jenkins"
+
+            emailext(
+                subject: "❌ FAILED: ${JOB_NAME} #${BUILD_NUMBER}",
+                body: """Build FAILED ❌
+
+    Job: ${JOB_NAME}
+    Build: #${BUILD_NUMBER}
+    Branch: ${GIT_BRANCH}
+    URL: ${BUILD_URL}
+
+    Silakan cek Console Output untuk detail error.
+    """,
+                to: "reihanheryawan.rah@gmail.com"
+            )
         }
     }
+
 }
