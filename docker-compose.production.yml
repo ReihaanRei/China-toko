@@ -29,6 +29,7 @@ services:
       # Karena kita pakai image, Nginx butuh akses ke /var/www/public
       # Cara paling aman: share via volume dari app
       - prod_public:/var/www/public:ro
+      - prod_storage:/var/www/storage:ro
     depends_on:
       - app
     networks:
