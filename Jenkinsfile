@@ -315,19 +315,37 @@ pipeline {
         stage('Deploy Updated Image (Production)') {
             steps {
                 script {
-                    retry(3) {
-                        bat '''
-                        echo [PROD] Deploy pakai tag build number...
+                    withCredentials([file(credentialsId: 'ENV_PRODUCTION_FILE', variable: 'ENV_PROD_FILE')]) {
 
+                        bat """
+                        echo [PROD] Copy .env.production dari Jenkins Credentials...
+                        copy /Y "%ENV_PROD_FILE%" ".env.production"
+
+                        echo [PROD] Buat env tag image...
                         echo IMAGE_TAG=%BUILD_NUMBER% > .env.compose
-                        type .env.compose
 
+                        echo [PROD] Down prod...
                         docker-compose --env-file .env.compose -f docker-compose.production.yml down
+
+                        echo [PROD] Pull prod...
                         docker-compose --env-file .env.compose -f docker-compose.production.yml pull
+
+                        echo [PROD] Up prod...
                         docker-compose --env-file .env.compose -f docker-compose.production.yml up -d --force-recreate
-                        '''
+                        """
                     }
                 }
+            }
+        }
+
+        stage('Fix Storage Permission (Production)') {
+            steps {
+                bat '''
+                echo [PROD] Fix folder + permission storage...
+                docker-compose -f docker-compose.production.yml exec -T app sh -c "mkdir -p /var/www/storage/framework/sessions /var/www/storage/framework/views /var/www/storage/framework/cache"
+                docker-compose -f docker-compose.production.yml exec -T app sh -c "chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache"
+                docker-compose -f docker-compose.production.yml exec -T app sh -c "chmod -R 775 /var/www/storage /var/www/bootstrap/cache"
+                '''
             }
         }
 

@@ -8,6 +8,7 @@ services:
     volumes:
       - prod_storage:/var/www/storage
       - prod_public:/var/www/public
+      - ./.env.production:/var/www/.env:ro
     depends_on:
       db:
         condition: service_healthy
