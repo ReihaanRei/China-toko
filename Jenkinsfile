@@ -144,6 +144,14 @@ pipeline {
             }
         }
 
+        stage("Quality Gate") {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
         stage('Publish Coverage HTML') {
             steps {
                 publishHTML(target: [
@@ -203,6 +211,73 @@ pipeline {
                 '''
             }
         }
+
+        stage('Security Scan (Trivy Docker)') {
+            steps {
+                bat '''
+                echo [SECURITY] Export image -> image.tar (Windows safe)...
+                docker save %DOCKER_IMAGE%:%BUILD_NUMBER% -o image.tar
+
+                echo [SECURITY] Scan image.tar pakai Trivy...
+                docker run --rm ^
+                -v %CD%:/work ^
+                aquasec/trivy:latest image ^
+                --input /work/image.tar ^
+                --no-progress ^
+                --severity HIGH,CRITICAL
+
+                IF %ERRORLEVEL% NEQ 0 (
+                    echo [SECURITY] ❌ Vulnerability HIGH/CRITICAL ditemukan, pipeline dihentikan.
+                    exit /b 1
+                ) ELSE (
+                    echo [SECURITY] ✅ Aman (tidak ada HIGH/CRITICAL).
+                )
+                '''
+            }
+        }
+
+        stage('Generate Security Report (Trivy HTML)') {
+            steps {
+                bat '''
+                echo [SECURITY] Buat folder report...
+                if exist security-report rmdir /S /Q security-report
+                mkdir security-report
+
+                echo [SECURITY] Generate report JSON dari image.tar...
+                docker run --rm ^
+                -v %CD%:/work ^
+                aquasec/trivy:latest image ^
+                --input /work/image.tar ^
+                --format json ^
+                --output /work/security-report/trivy-report.json
+
+                echo [SECURITY] Convert JSON -> HTML...
+                docker run --rm ^
+                -v %CD%:/work ^
+                aquasec/trivy:latest convert ^
+                --format template ^
+                --template "@contrib/html.tpl" ^
+                --input /work/security-report/trivy-report.json ^
+                --output /work/security-report/trivy-report.html
+
+                echo [SECURITY] ✅ Report siap: security-report/trivy-report.html
+                '''
+            }
+        }
+
+        stage('Publish Security Report (Trivy)') {
+            steps {
+                publishHTML(target: [
+                    reportDir: 'security-report',
+                    reportFiles: 'trivy-report.html',
+                    reportName: 'Security Scan Report (Trivy)',
+                    keepAll: true,
+                    alwaysLinkToLastBuild: true,
+                    allowMissing: false
+                ])
+            }
+        }
+
 
         stage('Push Image to Registry') {
             steps {
@@ -356,7 +431,6 @@ pipeline {
                 docker-compose -f docker-compose.production.yml exec -T app php artisan optimize:clear
                 docker-compose -f docker-compose.production.yml exec -T app php artisan storage:link
                 docker-compose -f docker-compose.production.yml exec -T app php artisan migrate --force
-                docker-compose -f docker-compose.production.yml exec -T app php artisan db:seed --class=UserSeeder --force
                 '''
             }
         }
@@ -388,6 +462,12 @@ pipeline {
             '''
 
             archiveArtifacts artifacts: 'coverage/**, test-results/**', fingerprint: true
+
+            bat '''
+            echo [CLEANUP] Hapus file scan sementara...
+            del /F /Q image.tar 2>nul
+            '''
+
         }
 
         success {
