@@ -1,7 +1,7 @@
 # =========================
 # 1) FRONTEND BUILD (VITE)
 # =========================
-FROM node:20-alpine AS frontend
+FROM node:25-alpine AS frontend
 WORKDIR /app
 
 COPY package*.json ./
