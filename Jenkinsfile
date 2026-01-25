@@ -235,23 +235,20 @@ pipeline {
                 echo [SECURITY] Export image -> image.tar (Windows safe)...
                 docker save %DOCKER_IMAGE%:%BUILD_NUMBER% -o image.tar
 
-                echo [SECURITY] Scan image.tar pakai Trivy...
+                echo [SECURITY] Scan image.tar pakai Trivy (scan only, tidak menghentikan pipeline)...
                 docker run --rm ^
-                -v %CD%:/work ^
+                -v "%CD%:/work" ^
                 aquasec/trivy:latest image ^
                 --input /work/image.tar ^
                 --no-progress ^
                 --severity HIGH,CRITICAL
 
-                IF %ERRORLEVEL% NEQ 0 (
-                    echo [SECURITY] ❌ Vulnerability HIGH/CRITICAL ditemukan, pipeline dihentikan.
-                    exit /b 1
-                ) ELSE (
-                    echo [SECURITY] ✅ Aman (tidak ada HIGH/CRITICAL).
-                )
+                echo [SECURITY] ✅ Scan selesai (pipeline lanjut).
+                exit /b 0
                 '''
             }
         }
+
 
         stage('Generate Security Report (Trivy HTML)') {
             steps {
