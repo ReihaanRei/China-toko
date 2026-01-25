@@ -146,7 +146,7 @@ pipeline {
 
         stage('Code Quality - Sonar Scan') {
             steps {
-                withSonarQubeEnv('SonarQube') {
+                withSonarQubeEnv('sonarqube-local') {
                     bat '''
                     echo [SONAR] Running Sonar Scanner...
                     "C:\\ProgramData\\Jenkins\\.jenkins\\tools\\hudson.plugins.sonar.SonarRunnerInstallation\\sonar-scanner\\bin\\sonar-scanner.bat" ^
