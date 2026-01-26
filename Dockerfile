@@ -14,7 +14,7 @@ RUN npm run build
 # =========================
 # 2) BACKEND PHP (Laravel)
 # =========================
-FROM php:8.2-fpm
+FROM php:8.5-fpm
 
 RUN apt-get update && apt-get install -y \
     git unzip zip curl \
